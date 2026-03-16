@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
@@ -10,10 +11,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
   final AuthService _authService = AuthService();
+
+  final TextEditingController _emailController =
+  TextEditingController(text: "viewer@hawana.com");
+
+  final TextEditingController _passwordController =
+  TextEditingController(text: "Hawana@2026");
 
   bool loading = false;
   String? error;
@@ -39,16 +43,25 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     }
 
+    if (!mounted) return;
+
     setState(() {
       loading = false;
     });
   }
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Login'),
+        title: const Text("Login"),
       ),
       body: Padding(
         padding: const EdgeInsets.all(24),
@@ -57,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: _emailController,
               decoration: const InputDecoration(
-                labelText: 'Email',
+                labelText: "Email",
               ),
             ),
             const SizedBox(height: 16),
@@ -65,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _passwordController,
               obscureText: true,
               decoration: const InputDecoration(
-                labelText: 'Password',
+                labelText: "Password",
               ),
             ),
             const SizedBox(height: 24),
@@ -78,8 +91,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ElevatedButton(
               onPressed: loading ? null : login,
               child: loading
-                  ? const CircularProgressIndicator()
-                  : const Text('Login'),
+                  ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+                  : const Text("Login"),
             ),
           ],
         ),
