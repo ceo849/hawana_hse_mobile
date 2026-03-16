@@ -1,39 +1,20 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+// lib/api/safety_reports_api.dart
 
 import '../models/safety_report.dart';
+import 'api_client.dart';
 
 class SafetyReportsApi {
-  final String baseUrl;
-  final String accessToken;
+  final ApiClient client;
 
-  const SafetyReportsApi({
-    required this.baseUrl,
-    required this.accessToken,
-  });
+  SafetyReportsApi(this.client);
 
-  Future<List<SafetyReport>> fetchReports() async {
-    final uri = Uri.parse('$baseUrl/v1/safety-reports');
+  Future<List<SafetyReport>> getReports() async {
+    final data = await client.get('/v1/safety-reports');
 
-    final response = await http.get(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception('Failed to load reports: ${response.statusCode}');
-    }
-
-    final decoded = jsonDecode(response.body);
-
-    final List<dynamic> list =
-    decoded is List ? decoded : decoded['data'] ?? [];
+    final List list = data is List ? data : data['data'];
 
     return list
-        .map((item) => SafetyReport.fromJson(item))
+        .map((e) => SafetyReport.fromJson(e))
         .toList();
   }
 }

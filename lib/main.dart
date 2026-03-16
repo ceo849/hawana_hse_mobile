@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'config/api_config.dart';
+import 'api/api_client.dart';
 import 'api/safety_reports_api.dart';
+import 'auth/auth_service.dart';
+import 'config/api_config.dart';
 import 'models/safety_report.dart';
 import 'screens/login_screen.dart';
 import 'services/safety_reports_service.dart';
@@ -143,10 +145,12 @@ class _SafetyReportsPageState extends State<SafetyReportsPage> {
   void initState() {
     super.initState();
 
-    final api = SafetyReportsApi(
+    final client = ApiClient(
       baseUrl: ApiConfig.baseUrl,
       accessToken: widget.accessToken,
     );
+
+    final api = SafetyReportsApi(client);
 
     _service = SafetyReportsService(api);
 

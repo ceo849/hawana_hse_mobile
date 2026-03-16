@@ -7,7 +7,7 @@ class SafetyReportsService {
   const SafetyReportsService(this.api);
 
   Future<List<SafetyReport>> getReports() async {
-    final reports = await api.fetchReports();
+    final reports = await api.getReports();
 
     reports.sort((a, b) => b.id.compareTo(a.id));
 
