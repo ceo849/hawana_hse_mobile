@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../models/action_plan.dart';
+import '../screens/action_plan_details_screen.dart';
 
 class ActionPlanItem extends StatelessWidget {
   final ActionPlan plan;
@@ -38,7 +40,21 @@ class ActionPlanItem extends StatelessWidget {
         ),
         title: Text(plan.description),
         subtitle: Text('Status: ${plan.status}'),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+        ),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ActionPlanDetailsScreen(
+                title: plan.description,
+                status: plan.status,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
