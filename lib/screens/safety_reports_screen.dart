@@ -5,6 +5,7 @@ import '../api/safety_reports_api.dart';
 import '../config/api_config.dart';
 import '../models/safety_report.dart';
 import '../services/safety_reports_service.dart';
+import '../widgets/safety_report_item.dart';
 
 class SafetyReportsScreen extends StatefulWidget {
   const SafetyReportsScreen({super.key});
@@ -67,10 +68,8 @@ class _SafetyReportsScreenState extends State<SafetyReportsScreen> {
             itemBuilder: (context, index) {
               final report = reports[index];
 
-              return ListTile(
-                leading: const Icon(Icons.warning),
-                title: Text(report.description),
-                subtitle: Text('Status: ${report.status}'),
+              return SafetyReportItem(
+                report: report,
               );
             },
           );

@@ -5,6 +5,7 @@ import '../api/action_plans_api.dart';
 import '../config/api_config.dart';
 import '../models/action_plan.dart';
 import '../services/action_plans_service.dart';
+import '../widgets/action_plan_item.dart';
 
 class ActionPlansScreen extends StatefulWidget {
   const ActionPlansScreen({super.key});
@@ -67,10 +68,8 @@ class _ActionPlansScreenState extends State<ActionPlansScreen> {
             itemBuilder: (context, index) {
               final plan = plans[index];
 
-              return ListTile(
-                leading: const Icon(Icons.assignment),
-                title: Text(plan.description),
-                subtitle: Text('Status: ${plan.status}'),
+              return ActionPlanItem(
+                plan: plan,
               );
             },
           );
