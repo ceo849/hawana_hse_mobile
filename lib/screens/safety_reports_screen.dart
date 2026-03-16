@@ -14,7 +14,7 @@ class SafetyReportsScreen extends StatefulWidget {
 }
 
 class _SafetyReportsScreenState extends State<SafetyReportsScreen> {
-  late final SafetyReportsService service;
+  late final SafetyReportsService _service;
 
   @override
   void initState() {
@@ -26,11 +26,11 @@ class _SafetyReportsScreenState extends State<SafetyReportsScreen> {
 
     final api = SafetyReportsApi(client);
 
-    service = SafetyReportsService(api);
+    _service = SafetyReportsService(api);
   }
 
   Future<List<SafetyReport>> _loadReports() {
-    return service.getReports();
+    return _service.getReports();
   }
 
   @override

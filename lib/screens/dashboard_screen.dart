@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'safety_reports_screen.dart';
+import 'action_plans_screen.dart';
+import '../auth/token_store.dart';
 
 class DashboardScreen extends StatelessWidget {
-  final String accessToken;
   final VoidCallback onLogout;
 
   const DashboardScreen({
     super.key,
-    required this.accessToken,
     required this.onLogout,
   });
 
@@ -20,21 +20,41 @@ class DashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: onLogout,
-          ),
+            onPressed: () {
+              TokenStore.clear();
+              onLogout();
+            },
+          )
         ],
       ),
-      body: Center(
-        child: ElevatedButton(
-          child: const Text('Safety Reports'),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const SafetyReportsScreen(),
-              ),
-            );
-          },
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            ElevatedButton(
+              child: const Text('Safety Reports'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SafetyReportsScreen(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              child: const Text('Action Plans'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ActionPlansScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

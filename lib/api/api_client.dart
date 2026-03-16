@@ -20,41 +20,57 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl$path'),
-      headers: _headers,
-    );
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+      );
 
-    return _handleResponse(response);
+      return _handleResponse(response);
+    } catch (_) {
+      throw Exception('Network error: unable to connect to server');
+    }
   }
 
   Future<dynamic> post(String path, Map<String, dynamic> body) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl$path'),
-      headers: _headers,
-      body: jsonEncode(body),
-    );
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+        body: jsonEncode(body),
+      );
 
-    return _handleResponse(response);
+      return _handleResponse(response);
+    } catch (_) {
+      throw Exception('Network error: unable to connect to server');
+    }
   }
 
   Future<dynamic> put(String path, Map<String, dynamic> body) async {
-    final response = await http.put(
-      Uri.parse('$baseUrl$path'),
-      headers: _headers,
-      body: jsonEncode(body),
-    );
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+        body: jsonEncode(body),
+      );
 
-    return _handleResponse(response);
+      return _handleResponse(response);
+    } catch (_) {
+      throw Exception('Network error: unable to connect to server');
+    }
   }
 
   Future<dynamic> delete(String path) async {
-    final response = await http.delete(
-      Uri.parse('$baseUrl$path'),
-      headers: _headers,
-    );
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+      );
 
-    return _handleResponse(response);
+      return _handleResponse(response);
+    } catch (_) {
+      throw Exception('Network error: unable to connect to server');
+    }
   }
 
   dynamic _handleResponse(http.Response response) {
@@ -63,8 +79,19 @@ class ApiClient {
       return jsonDecode(response.body);
     }
 
-    throw Exception(
-      'API Error ${response.statusCode}: ${response.body}',
-    );
+    if (response.statusCode == 401) {
+      TokenStore.clear();
+      throw Exception('Unauthorized: please login again');
+    }
+
+    if (response.statusCode == 403) {
+      throw Exception('Forbidden: you do not have permission');
+    }
+
+    if (response.statusCode >= 500) {
+      throw Exception('Server error: please try again later');
+    }
+
+    throw Exception('API Error ${response.statusCode}: ${response.body}');
   }
 }

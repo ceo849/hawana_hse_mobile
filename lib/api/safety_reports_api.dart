@@ -1,5 +1,3 @@
-// lib/api/safety_reports_api.dart
-
 import '../models/safety_report.dart';
 import 'api_client.dart';
 
@@ -13,8 +11,6 @@ class SafetyReportsApi {
 
     final List list = data is List ? data : data['data'];
 
-    return list
-        .map((e) => SafetyReport.fromJson(e))
-        .toList();
+    return list.map((e) => SafetyReport.fromJson(e)).toList();
   }
 }
