@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'config/api_config.dart';
 import 'api/safety_reports_api.dart';
 import 'models/safety_report.dart';
+import 'screens/login_screen.dart';
 import 'services/safety_reports_service.dart';
-
-const String apiBase = 'http://localhost:3001';
-const String accessToken =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzMTRhNmRlNC1lYmUxLTRiYmEtODc5YS0zY2RlOTgwNDFkYzYiLCJlbWFpbCI6InZpZXdlckBoYXdhbmEuY29tIiwicm9sZSI6IlZJRVdFUiIsImNvbXBhbnlJZCI6ImZjYjMwN2JjLWVhNmEtNGE3Ni05NmIxLThlNWUwZGY5MTFlOCIsImlhdCI6MTc3MzYxNjU3NywiZXhwIjoxNzczNjE3NDc3fQ.lRCcqCcECrw_GypuE5_dwunl9qw8sztr-bIuidTCGkI';
 
 void main() {
   runApp(const MyApp());
@@ -23,19 +21,85 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const DashboardPage(),
+      home: const LoginGate(),
+    );
+  }
+}
+
+class LoginGate extends StatefulWidget {
+  const LoginGate({super.key});
+
+  @override
+  State<LoginGate> createState() => _LoginGateState();
+}
+
+class _LoginGateState extends State<LoginGate> {
+  String? accessToken;
+
+  Future<void> _openLogin() async {
+    final token = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(),
+      ),
+    );
+
+    if (token == null || token.isEmpty) return;
+
+    setState(() {
+      accessToken = token;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (accessToken == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Hawana HSE Login'),
+        ),
+        body: Center(
+          child: ElevatedButton(
+            onPressed: _openLogin,
+            child: const Text('Open Login'),
+          ),
+        ),
+      );
+    }
+
+    return DashboardPage(
+      accessToken: accessToken!,
+      onLogout: () {
+        setState(() {
+          accessToken = null;
+        });
+      },
     );
   }
 }
 
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key});
+  final String accessToken;
+  final VoidCallback onLogout;
+
+  const DashboardPage({
+    super.key,
+    required this.accessToken,
+    required this.onLogout,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hawana HSE Dashboard'),
+        actions: [
+          IconButton(
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
+        ],
       ),
       body: Center(
         child: ElevatedButton(
@@ -43,7 +107,9 @@ class DashboardPage extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const SafetyReportsPage(),
+                builder: (_) => SafetyReportsPage(
+                  accessToken: accessToken,
+                ),
               ),
             );
           },
@@ -55,7 +121,12 @@ class DashboardPage extends StatelessWidget {
 }
 
 class SafetyReportsPage extends StatefulWidget {
-  const SafetyReportsPage({super.key});
+  final String accessToken;
+
+  const SafetyReportsPage({
+    super.key,
+    required this.accessToken,
+  });
 
   @override
   State<SafetyReportsPage> createState() => _SafetyReportsPageState();
@@ -73,11 +144,12 @@ class _SafetyReportsPageState extends State<SafetyReportsPage> {
     super.initState();
 
     final api = SafetyReportsApi(
-      baseUrl: apiBase,
-      accessToken: accessToken,
+      baseUrl: ApiConfig.baseUrl,
+      accessToken: widget.accessToken,
     );
 
     _service = SafetyReportsService(api);
+
     loadReports();
   }
 
