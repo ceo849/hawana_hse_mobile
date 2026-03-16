@@ -7,12 +7,7 @@ import '../models/safety_report.dart';
 import '../services/safety_reports_service.dart';
 
 class SafetyReportsScreen extends StatefulWidget {
-  final String accessToken;
-
-  const SafetyReportsScreen({
-    super.key,
-    required this.accessToken,
-  });
+  const SafetyReportsScreen({super.key});
 
   @override
   State<SafetyReportsScreen> createState() => _SafetyReportsScreenState();
@@ -27,7 +22,6 @@ class _SafetyReportsScreenState extends State<SafetyReportsScreen> {
 
     final client = ApiClient(
       baseUrl: ApiConfig.baseUrl,
-      accessToken: widget.accessToken,
     );
 
     final api = SafetyReportsApi(client);

@@ -26,14 +26,12 @@ class DashboardScreen extends StatelessWidget {
       ),
       body: Center(
         child: ElevatedButton(
-          child: const Text("Safety Reports"),
+          child: const Text('Safety Reports'),
           onPressed: () {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => SafetyReportsScreen(
-                  accessToken: accessToken,
-                ),
+                builder: (_) => const SafetyReportsScreen(),
               ),
             );
           },

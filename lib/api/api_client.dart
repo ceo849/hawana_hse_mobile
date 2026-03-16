@@ -1,19 +1,21 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../auth/token_store.dart';
+
 class ApiClient {
   final String baseUrl;
-  final String accessToken;
 
   ApiClient({
     required this.baseUrl,
-    required this.accessToken,
   });
 
   Map<String, String> get _headers {
+    final token = TokenStore.token;
+
     return {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $accessToken',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
 

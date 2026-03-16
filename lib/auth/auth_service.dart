@@ -2,16 +2,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import 'token_store.dart';
 
 class AuthService {
   Future<String> login({
     required String email,
     required String password,
   }) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/v1/auth/login');
-
     final response = await http.post(
-      url,
+      Uri.parse('${ApiConfig.baseUrl}/v1/auth/login'),
       headers: {
         'Content-Type': 'application/json',
       },
@@ -21,18 +20,24 @@ class AuthService {
       }),
     );
 
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception('Login failed: ${response.statusCode}');
+    if (response.statusCode != 200) {
+      throw Exception('Login failed: ${response.body}');
     }
 
     final data = jsonDecode(response.body);
 
     final accessToken = data['access_token'];
 
-    if (accessToken == null) {
-      throw Exception('Login response missing access_token');
+    if (accessToken == null || accessToken.isEmpty) {
+      throw Exception('Invalid login response');
     }
 
+    TokenStore.setToken(accessToken);
+
     return accessToken;
+  }
+
+  void logout() {
+    TokenStore.clear();
   }
 }
