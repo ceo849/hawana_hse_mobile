@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/safety_report.dart';
+import '../screens/safety_report_details_screen.dart';
 
 class SafetyReportItem extends StatelessWidget {
   final SafetyReport report;
@@ -45,6 +46,17 @@ class SafetyReportItem extends StatelessWidget {
           Icons.arrow_forward_ios,
           size: 16,
         ),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SafetyReportDetailsScreen(
+                title: report.description,
+                status: report.status,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
