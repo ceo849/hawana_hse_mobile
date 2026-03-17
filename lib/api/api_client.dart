@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../auth/token_store.dart';
@@ -6,7 +7,7 @@ import '../auth/token_store.dart';
 class ApiClient {
   final String baseUrl;
 
-  ApiClient({
+  const ApiClient({
     required this.baseUrl,
   });
 
@@ -15,7 +16,8 @@ class ApiClient {
 
     return {
       'Content-Type': 'application/json',
-      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      if (token != null && token.isNotEmpty)
+        'Authorization': 'Bearer $token',
     };
   }
 
@@ -49,6 +51,20 @@ class ApiClient {
   Future<dynamic> put(String path, Map<String, dynamic> body) async {
     try {
       final response = await http.put(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+        body: jsonEncode(body),
+      );
+
+      return _handleResponse(response);
+    } catch (_) {
+      throw Exception('Network error: unable to connect to server');
+    }
+  }
+
+  Future<dynamic> patch(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await http.patch(
         Uri.parse('$baseUrl$path'),
         headers: _headers,
         body: jsonEncode(body),

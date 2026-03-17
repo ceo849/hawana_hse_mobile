@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
@@ -14,10 +13,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final AuthService _authService = AuthService();
 
   final TextEditingController _emailController =
-  TextEditingController(text: "viewer@hawana.com");
+      TextEditingController(text: 'owner@hawana.com');
 
   final TextEditingController _passwordController =
-  TextEditingController(text: "Hawana@2026");
+      TextEditingController(text: 'Hawana@2026');
 
   bool loading = false;
   String? error;
@@ -38,6 +37,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pop(context, token);
     } catch (e) {
+      if (!mounted) return;
+
       setState(() {
         error = e.toString();
       });
@@ -61,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Login"),
+        title: const Text('Login'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(24),
@@ -70,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: _emailController,
               decoration: const InputDecoration(
-                labelText: "Email",
+                labelText: 'Email',
               ),
             ),
             const SizedBox(height: 16),
@@ -78,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _passwordController,
               obscureText: true,
               decoration: const InputDecoration(
-                labelText: "Password",
+                labelText: 'Password',
               ),
             ),
             const SizedBox(height: 24),
@@ -92,11 +93,11 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: loading ? null : login,
               child: loading
                   ? const SizedBox(
-                height: 18,
-                width: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-                  : const Text("Login"),
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Login'),
             ),
           ],
         ),

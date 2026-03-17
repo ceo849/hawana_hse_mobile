@@ -30,6 +30,9 @@ class SafetyReportItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final titleText =
+    report.title.trim().isNotEmpty ? report.title.trim() : report.description;
+
     return Card(
       margin: const EdgeInsets.symmetric(
         horizontal: 12,
@@ -40,7 +43,7 @@ class SafetyReportItem extends StatelessWidget {
           Icons.warning,
           color: _statusColor(report.status),
         ),
-        title: Text(report.description),
+        title: Text(titleText),
         subtitle: Text('Status: ${report.status}'),
         trailing: const Icon(
           Icons.arrow_forward_ios,
@@ -51,7 +54,9 @@ class SafetyReportItem extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (_) => SafetyReportDetailsScreen(
-                title: report.description,
+                reportId: report.id,
+                title: titleText,
+                description: report.description,
                 status: report.status,
               ),
             ),

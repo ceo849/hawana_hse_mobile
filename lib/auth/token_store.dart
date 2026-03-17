@@ -1,31 +1,19 @@
-import 'token_persistence.dart';
-
 class TokenStore {
-  static String? _accessToken;
+  static String? _token;
+
+  static String? get token => _token;
+
+  static bool get hasToken => _token != null && _token!.isNotEmpty;
 
   static void setToken(String token) {
-    _accessToken = token;
-    TokenPersistence.save(token);
+    _token = token;
   }
 
-  static String? get token {
-    if (_accessToken != null) return _accessToken;
-
-    final stored = TokenPersistence.load();
-    if (stored != null && stored.isNotEmpty) {
-      _accessToken = stored;
-    }
-
-    return _accessToken;
-  }
-
-  static bool get hasToken {
-    final t = token;
-    return t != null && t.isNotEmpty;
+  static void save(String token) {
+    _token = token;
   }
 
   static void clear() {
-    _accessToken = null;
-    TokenPersistence.clear();
+    _token = null;
   }
 }

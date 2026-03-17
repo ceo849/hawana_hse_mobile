@@ -1,35 +1,39 @@
 class ActionPlan {
   final String id;
-  final String reportId;
+  final String safetyReportId;
+  final String title;
   final String description;
+  final String dueDate;
   final String status;
-  final String createdAt;
 
-  ActionPlan({
+  const ActionPlan({
     required this.id,
-    required this.reportId,
+    required this.safetyReportId,
+    required this.title,
     required this.description,
+    required this.dueDate,
     required this.status,
-    required this.createdAt,
   });
 
   factory ActionPlan.fromJson(Map<String, dynamic> json) {
     return ActionPlan(
       id: json['id'] ?? '',
-      reportId: json['reportId'] ?? '',
+      safetyReportId: json['safetyReportId'] ?? '',
+      title: json['title'] ?? '',
       description: json['description'] ?? '',
+      dueDate: json['dueDate'] ?? '',
       status: json['status'] ?? '',
-      createdAt: json['createdAt'] ?? '',
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'reportId': reportId,
+      'safetyReportId': safetyReportId,
+      'title': title,
       'description': description,
+      'dueDate': dueDate,
       'status': status,
-      'createdAt': createdAt,
     };
   }
 }

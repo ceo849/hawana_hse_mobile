@@ -10,7 +10,7 @@ class AuthService {
     required String password,
   }) async {
     final response = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/v1/auth/login'),
+      Uri.parse('${ApiConfig.baseUrl}/auth/login'),
       headers: {
         'Content-Type': 'application/json',
       },

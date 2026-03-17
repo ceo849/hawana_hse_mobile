@@ -1,10 +1,12 @@
 class SafetyReport {
   final String id;
+  final String title;
   final String description;
   final String status;
 
   const SafetyReport({
     required this.id,
+    required this.title,
     required this.description,
     required this.status,
   });
@@ -12,6 +14,7 @@ class SafetyReport {
   factory SafetyReport.fromJson(Map<String, dynamic> json) {
     return SafetyReport(
       id: json['id'] ?? '',
+      title: json['title'] ?? '',
       description: json['description'] ?? '',
       status: json['status'] ?? '',
     );
@@ -20,6 +23,7 @@ class SafetyReport {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'title': title,
       'description': description,
       'status': status,
     };

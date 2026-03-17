@@ -38,7 +38,7 @@ class ActionPlanItem extends StatelessWidget {
           Icons.assignment,
           color: _statusColor(plan.status),
         ),
-        title: Text(plan.description),
+        title: Text(plan.title), // ✔ بدل description
         subtitle: Text('Status: ${plan.status}'),
         trailing: const Icon(
           Icons.arrow_forward_ios,
@@ -49,7 +49,8 @@ class ActionPlanItem extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (_) => ActionPlanDetailsScreen(
-                title: plan.description,
+                actionPlanId: plan.id, // ✅ مهم جدًا
+                title: plan.title,
                 status: plan.status,
               ),
             ),
