@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../models/safety_report.dart';
-import '../screens/safety_report_details_screen.dart';
+import 'safety_report.dart';
+import 'safety_report_details_screen.dart';
 
 class SafetyReportItem extends StatelessWidget {
   final SafetyReport report;
@@ -31,7 +31,7 @@ class SafetyReportItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titleText =
-    report.title.trim().isNotEmpty ? report.title.trim() : report.description;
+        report.title.trim().isNotEmpty ? report.title.trim() : report.description;
 
     return Card(
       margin: const EdgeInsets.symmetric(

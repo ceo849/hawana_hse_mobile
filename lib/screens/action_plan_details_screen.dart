@@ -26,34 +26,52 @@ class _ActionPlanDetailsScreenState extends State<ActionPlanDetailsScreen> {
   late String currentStatus;
   bool isUpdating = false;
 
+  static const Map<String, String> _allowedTransitions = {
+    'OPEN': 'IN_PROGRESS',
+    'IN_PROGRESS': 'COMPLETED',
+    'COMPLETED': 'VERIFIED',
+  };
+
+  static const Map<String, String> _actionLabels = {
+    'OPEN': 'Start Work',
+    'IN_PROGRESS': 'Mark Completed',
+    'COMPLETED': 'Verify',
+  };
+
   @override
   void initState() {
     super.initState();
-    currentStatus = widget.status;
+    currentStatus = widget.status.trim().toUpperCase();
   }
 
-  String _getNextStatus() {
-    if (currentStatus == 'OPEN') return 'IN_PROGRESS';
-    if (currentStatus == 'IN_PROGRESS') return 'COMPLETED';
-    if (currentStatus == 'COMPLETED') return 'VERIFIED';
-    return currentStatus;
+  String? _getNextStatus() {
+    return _allowedTransitions[currentStatus];
   }
 
-  String _getNextLabel() {
-    if (currentStatus == 'OPEN') return 'Start Work';
-    if (currentStatus == 'IN_PROGRESS') return 'Mark Completed';
-    if (currentStatus == 'COMPLETED') return 'Verify';
-    return 'Done';
+  String? _getNextLabel() {
+    return _actionLabels[currentStatus];
   }
 
   bool _canMove() {
-    return currentStatus != 'VERIFIED' && !isUpdating;
+    final nextStatus = _getNextStatus();
+    final nextLabel = _getNextLabel();
+
+    return !isUpdating && nextStatus != null && nextLabel != null;
   }
 
   Future<void> _moveToNextStatus() async {
     final nextStatus = _getNextStatus();
 
-    if (nextStatus == currentStatus) return;
+    if (nextStatus == null) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid workflow transition'),
+        ),
+      );
+      return;
+    }
 
     setState(() {
       isUpdating = true;
@@ -99,6 +117,8 @@ class _ActionPlanDetailsScreenState extends State<ActionPlanDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final nextLabel = _getNextLabel();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Action Plan Details'),
@@ -152,7 +172,7 @@ class _ActionPlanDetailsScreenState extends State<ActionPlanDetailsScreen> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(_getNextLabel()),
+                    : Text(nextLabel!),
               ),
           ],
         ),

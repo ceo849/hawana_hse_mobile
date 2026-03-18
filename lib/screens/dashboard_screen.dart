@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../auth/token_store.dart';
-import 'create_safety_report_screen.dart';
-import 'safety_reports_screen.dart';
+import '../features/safety_reports/safety_reports_screen.dart';
 import 'action_plans_screen.dart';
+import 'create_safety_report_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final VoidCallback onLogout;
@@ -47,7 +47,6 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-
           _DashboardModuleCard(
             icon: Icons.add_box_outlined,
             title: 'Create Safety Report',
@@ -56,14 +55,12 @@ class DashboardScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => CreateSafetyReportScreen(),
+                  builder: (_) => const CreateSafetyReportScreen(),
                 ),
               );
             },
           ),
-
           const SizedBox(height: 16),
-
           _DashboardModuleCard(
             icon: Icons.warning_amber_rounded,
             title: 'Safety Reports',
@@ -72,14 +69,12 @@ class DashboardScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => SafetyReportsScreen(),
+                  builder: (_) => const SafetyReportsScreen(),
                 ),
               );
             },
           ),
-
           const SizedBox(height: 16),
-
           _DashboardModuleCard(
             icon: Icons.assignment_turned_in_outlined,
             title: 'Action Plans',
@@ -88,7 +83,7 @@ class DashboardScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => ActionPlansScreen(),
+                  builder: (_) => const ActionPlansScreen(),
                 ),
               );
             },

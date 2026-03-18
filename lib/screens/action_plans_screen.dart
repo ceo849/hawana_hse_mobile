@@ -1,62 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api/api_client.dart';
-import '../api/action_plans_api.dart';
-import '../config/api_config.dart';
 import '../models/action_plan.dart';
-import '../services/action_plans_service.dart';
+import '../providers/action_plans_provider.dart';
 import '../widgets/action_plan_item.dart';
 
-class ActionPlansScreen extends StatefulWidget {
+class ActionPlansScreen extends ConsumerWidget {
   const ActionPlansScreen({super.key});
 
   @override
-  State<ActionPlansScreen> createState() => _ActionPlansScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plansAsync = ref.watch(actionPlansProvider);
 
-class _ActionPlansScreenState extends State<ActionPlansScreen> {
-  late final ActionPlansService _service;
-
-  @override
-  void initState() {
-    super.initState();
-
-    final client = ApiClient(
-      baseUrl: ApiConfig.baseUrl,
-    );
-
-    final api = ActionPlansApi(client);
-
-    _service = ActionPlansService(api);
-  }
-
-  Future<List<ActionPlan>> _loadPlans() {
-    return _service.getActionPlans();
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Action Plans'),
       ),
-      body: FutureBuilder<List<ActionPlan>>(
-        future: _loadPlans(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Error: ${snapshot.error}'),
-            );
-          }
-
-          final plans = snapshot.data ?? [];
-
+      body: plansAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        error: (err, _) => Center(
+          child: Text('Error: $err'),
+        ),
+        data: (plans) {
           if (plans.isEmpty) {
             return const Center(
               child: Text('No action plans found'),
@@ -66,7 +33,7 @@ class _ActionPlansScreenState extends State<ActionPlansScreen> {
           return ListView.builder(
             itemCount: plans.length,
             itemBuilder: (context, index) {
-              final plan = plans[index];
+              final ActionPlan plan = plans[index];
 
               return ActionPlanItem(
                 plan: plan,

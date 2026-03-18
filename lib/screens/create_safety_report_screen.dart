@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
-import '../api/safety_reports_api.dart';
 import '../config/api_config.dart';
-import '../services/safety_reports_service.dart';
+import '../features/safety_reports/safety_reports_api.dart';
+import '../features/safety_reports/safety_reports_service.dart';
 
 class CreateSafetyReportScreen extends StatefulWidget {
   const CreateSafetyReportScreen({super.key});
@@ -17,7 +17,7 @@ class _CreateSafetyReportScreenState extends State<CreateSafetyReportScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _statusController =
-  TextEditingController(text: 'OPEN');
+      TextEditingController(text: 'OPEN');
 
   bool _loading = false;
   String? _error;
@@ -139,10 +139,10 @@ class _CreateSafetyReportScreenState extends State<CreateSafetyReportScreen> {
               onPressed: _loading ? null : _submit,
               child: _loading
                   ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Submit'),
             ),
           ],

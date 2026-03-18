@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth/token_store.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() {
-  runApp(const HawanaApp());
+  runApp(
+    const ProviderScope(
+      child: HawanaApp(),
+    ),
+  );
 }
 
 class HawanaApp extends StatelessWidget {

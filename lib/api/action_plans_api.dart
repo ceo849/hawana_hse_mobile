@@ -7,9 +7,10 @@ class ActionPlansApi {
   const ActionPlansApi(this.client);
 
   Future<List<ActionPlan>> getActionPlans() async {
-    final data = await client.get('/action-plans');
+    final response = await client.get('/action-plans');
+    final data = response['data'];
 
-    final List list = data is List ? data : data['data'];
+    final List list = data is List ? data : (data?['data'] ?? []);
 
     return list.map((e) => ActionPlan.fromJson(e)).toList();
   }
@@ -31,7 +32,6 @@ class ActionPlansApi {
     );
   }
 
-  // ✅ NEW — Update Status
   Future<void> updateStatus({
     required String actionPlanId,
     required String status,
