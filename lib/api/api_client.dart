@@ -13,7 +13,7 @@ class ApiClient {
   });
 
   Map<String, String> get _headers {
-    final token = TokenStore.token;
+    final token = TokenStore.accessToken;
 
     return {
       'Content-Type': 'application/json',
@@ -23,224 +23,190 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final uri = Uri.parse('$baseUrl$path');
-
-    try {
-      _logRequest('GET', uri);
-
-      final response = await http.get(
-        uri,
-        headers: _headers,
-      );
-
-      _logResponse('GET', uri, response);
-
-      return _handleResponse(response);
-    } catch (e, st) {
-      _logException('GET', uri, e, st);
-      throw Exception('GET failed: $e');
-    }
+    return _send(method: 'GET', path: path);
   }
 
   Future<dynamic> post(String path, Map<String, dynamic> body) async {
-    final uri = Uri.parse('$baseUrl$path');
-
-    try {
-      _logRequest('POST', uri, body: body);
-
-      final response = await http.post(
-        uri,
-        headers: _headers,
-        body: jsonEncode(body),
-      );
-
-      _logResponse('POST', uri, response);
-
-      return _handleResponse(response);
-    } catch (e, st) {
-      _logException('POST', uri, e, st, body: body);
-      throw Exception('POST failed: $e');
-    }
+    return _send(method: 'POST', path: path, body: body);
   }
 
   Future<dynamic> put(String path, Map<String, dynamic> body) async {
-    final uri = Uri.parse('$baseUrl$path');
-
-    try {
-      _logRequest('PUT', uri, body: body);
-
-      final response = await http.put(
-        uri,
-        headers: _headers,
-        body: jsonEncode(body),
-      );
-
-      _logResponse('PUT', uri, response);
-
-      return _handleResponse(response);
-    } catch (e, st) {
-      _logException('PUT', uri, e, st, body: body);
-      throw Exception('PUT failed: $e');
-    }
+    return _send(method: 'PUT', path: path, body: body);
   }
 
   Future<dynamic> patch(String path, Map<String, dynamic> body) async {
-    final uri = Uri.parse('$baseUrl$path');
-
-    try {
-      _logRequest('PATCH', uri, body: body);
-
-      final response = await http.patch(
-        uri,
-        headers: _headers,
-        body: jsonEncode(body),
-      );
-
-      _logResponse('PATCH', uri, response);
-
-      return _handleResponse(response);
-    } catch (e, st) {
-      _logException('PATCH', uri, e, st, body: body);
-      throw Exception('PATCH failed: $e');
-    }
+    return _send(method: 'PATCH', path: path, body: body);
   }
 
   Future<dynamic> delete(String path) async {
+    return _send(method: 'DELETE', path: path);
+  }
+
+  Future<dynamic> _send({
+    required String method,
+    required String path,
+    Map<String, dynamic>? body,
+    bool allowRefreshRetry = true,
+  }) async {
     final uri = Uri.parse('$baseUrl$path');
 
-    try {
-      _logRequest('DELETE', uri);
+    _logRequest(method, uri, body: body);
 
-      final response = await http.delete(
-        uri,
-        headers: _headers,
+    final response = await _performRequest(
+      method: method,
+      uri: uri,
+      body: body,
+    );
+
+    _logResponse(method, uri, response);
+
+    if (response.statusCode == 401 && allowRefreshRetry) {
+      return _handle401WithRefresh(
+        method: method,
+        path: path,
+        body: body,
       );
+    }
 
-      _logResponse('DELETE', uri, response);
+    return _handleResponse(response);
+  }
 
-      return _handleResponse(response);
-    } catch (e, st) {
-      _logException('DELETE', uri, e, st);
-      throw Exception('DELETE failed: $e');
+  Future<http.Response> _performRequest({
+    required String method,
+    required Uri uri,
+    Map<String, dynamic>? body,
+  }) async {
+    switch (method) {
+      case 'GET':
+        return http.get(uri, headers: _headers);
+
+      case 'POST':
+        return http.post(
+          uri,
+          headers: _headers,
+          body: jsonEncode(body ?? {}),
+        );
+
+      case 'PUT':
+        return http.put(
+          uri,
+          headers: _headers,
+          body: jsonEncode(body ?? {}),
+        );
+
+      case 'PATCH':
+        return http.patch(
+          uri,
+          headers: _headers,
+          body: jsonEncode(body ?? {}),
+        );
+
+      case 'DELETE':
+        return http.delete(uri, headers: _headers);
+
+      default:
+        throw Exception('Unsupported method: $method');
     }
   }
 
+  Future<dynamic> _handle401WithRefresh({
+    required String method,
+    required String path,
+    Map<String, dynamic>? body,
+  }) async {
+    final refreshToken = TokenStore.refreshToken;
+
+    if (refreshToken == null || refreshToken.isEmpty) {
+      TokenStore.clear();
+      throw Exception('Session expired');
+    }
+
+    final refreshUri = Uri.parse('$baseUrl/auth/refresh');
+
+    debugPrint('========== AUTH REFRESH REQUEST ==========');
+    debugPrint('URL: $refreshUri');
+    debugPrint('Has Refresh Token: true');
+    debugPrint('==========================================');
+
+    final refreshResponse = await http.post(
+      refreshUri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'refreshToken': refreshToken,
+      }),
+    );
+
+    debugPrint('========== AUTH REFRESH RESPONSE =========');
+    debugPrint('Status: ${refreshResponse.statusCode}');
+    debugPrint('Body: ${refreshResponse.body}');
+    debugPrint('==========================================');
+
+    if (refreshResponse.statusCode != 200) {
+      TokenStore.clear();
+      throw Exception('Session expired');
+    }
+
+    final decoded =
+        refreshResponse.body.isNotEmpty ? jsonDecode(refreshResponse.body) : null;
+
+    if (decoded is! Map<String, dynamic>) {
+      TokenStore.clear();
+      throw Exception('Invalid refresh response');
+    }
+
+    final newAccessToken = decoded['access_token'];
+    final newRefreshToken = decoded['refresh_token'];
+
+    if (newAccessToken is! String || newAccessToken.isEmpty) {
+      TokenStore.clear();
+      throw Exception('Invalid refresh response');
+    }
+
+    TokenStore.setAccessToken(newAccessToken);
+
+    if (newRefreshToken is String && newRefreshToken.isNotEmpty) {
+      TokenStore.setRefreshToken(newRefreshToken);
+    }
+
+    debugPrint('========== AUTH REFRESH RETRY ============');
+    debugPrint('Retrying original request: $method $path');
+    debugPrint('==========================================');
+
+    return _send(
+      method: method,
+      path: path,
+      body: body,
+      allowRefreshRetry: false,
+    );
+  }
+
   dynamic _handleResponse(http.Response response) {
-    final decodedBody = _decodeJsonSafely(response.body);
+    dynamic body;
+
+    try {
+      body = response.body.isNotEmpty ? jsonDecode(response.body) : null;
+    } catch (_) {
+      body = response.body;
+    }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      return _normalizeSuccess(decodedBody);
+      return body;
     }
 
     if (response.statusCode == 401) {
       TokenStore.clear();
-      throw Exception(_extractErrorMessage(
-        decodedBody,
-        fallback: 'Unauthorized: please login again',
-      ));
+      throw Exception('Unauthorized');
     }
 
     if (response.statusCode == 403) {
-      throw Exception(_extractErrorMessage(
-        decodedBody,
-        fallback: 'Forbidden: you do not have permission',
-      ));
+      throw Exception('Forbidden');
     }
 
     if (response.statusCode >= 500) {
-      throw Exception(_extractErrorMessage(
-        decodedBody,
-        fallback: 'Server error: please try again later',
-      ));
+      throw Exception('Server error: ${response.body}');
     }
 
-    throw Exception(_extractErrorMessage(
-      decodedBody,
-      fallback: 'API Error ${response.statusCode}',
-    ));
-  }
-
-  dynamic _decodeJsonSafely(String body) {
-    if (body.trim().isEmpty) {
-      return null;
-    }
-
-    try {
-      return jsonDecode(body);
-    } catch (_) {
-      return {
-        'error': 'Malformed JSON response',
-        'raw': body,
-      };
-    }
-  }
-
-  dynamic _normalizeSuccess(dynamic decodedBody) {
-    if (decodedBody == null) {
-      return {
-        'data': null,
-        'meta': null,
-        'error': null,
-      };
-    }
-
-    if (decodedBody is List) {
-      return {
-        'data': decodedBody,
-        'meta': null,
-        'error': null,
-      };
-    }
-
-    if (decodedBody is Map<String, dynamic>) {
-      final hasEnvelope = decodedBody.containsKey('data') ||
-          decodedBody.containsKey('meta') ||
-          decodedBody.containsKey('error');
-
-      if (hasEnvelope) {
-        return {
-          'data': decodedBody['data'],
-          'meta': decodedBody['meta'],
-          'error': decodedBody['error'],
-        };
-      }
-
-      return {
-        'data': decodedBody,
-        'meta': null,
-        'error': null,
-      };
-    }
-
-    return {
-      'data': decodedBody,
-      'meta': null,
-      'error': null,
-    };
-  }
-
-  String _extractErrorMessage(
-    dynamic decodedBody, {
-    required String fallback,
-  }) {
-    if (decodedBody is Map<String, dynamic>) {
-      final error = decodedBody['error'];
-      final message = decodedBody['message'];
-
-      if (message is String && message.trim().isNotEmpty) {
-        return message;
-      }
-
-      if (message is List && message.isNotEmpty) {
-        return message.join(', ');
-      }
-
-      if (error is String && error.trim().isNotEmpty) {
-        return error;
-      }
-    }
-
-    return fallback;
+    throw Exception('API Error ${response.statusCode}: ${response.body}');
   }
 
   void _logRequest(
@@ -251,7 +217,9 @@ class ApiClient {
     debugPrint('========== API REQUEST ==========');
     debugPrint('Method: $method');
     debugPrint('URL: $uri');
-    debugPrint('Has Token: ${TokenStore.token != null && TokenStore.token!.isNotEmpty}');
+    debugPrint(
+      'Has Access Token: ${TokenStore.accessToken != null && TokenStore.accessToken!.isNotEmpty}',
+    );
     if (body != null) {
       debugPrint('Body: ${jsonEncode(body)}');
     }
@@ -268,24 +236,6 @@ class ApiClient {
     debugPrint('URL: $uri');
     debugPrint('Status: ${response.statusCode}');
     debugPrint('Body: ${response.body}');
-    debugPrint('================================');
-  }
-
-  void _logException(
-    String method,
-    Uri uri,
-    Object error,
-    StackTrace st, {
-    Map<String, dynamic>? body,
-  }) {
-    debugPrint('========== API EXCEPTION ========');
-    debugPrint('Method: $method');
-    debugPrint('URL: $uri');
-    if (body != null) {
-      debugPrint('Body: ${jsonEncode(body)}');
-    }
-    debugPrint('Error: $error');
-    debugPrint('StackTrace: $st');
     debugPrint('================================');
   }
 }

@@ -3,8 +3,10 @@ class ActionPlan {
   final String safetyReportId;
   final String title;
   final String description;
-  final String dueDate;
+  final DateTime? dueDate;
   final String status;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const ActionPlan({
     required this.id,
@@ -13,6 +15,8 @@ class ActionPlan {
     required this.description,
     required this.dueDate,
     required this.status,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory ActionPlan.fromJson(Map<String, dynamic> json) {
@@ -21,8 +25,16 @@ class ActionPlan {
       safetyReportId: json['safetyReportId'] ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',
-      dueDate: json['dueDate'] ?? '',
+      dueDate: json['dueDate'] != null
+          ? DateTime.tryParse(json['dueDate'])
+          : null,
       status: json['status'] ?? '',
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'])
+          : null,
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'])
+          : null,
     );
   }
 
@@ -32,8 +44,10 @@ class ActionPlan {
       'safetyReportId': safetyReportId,
       'title': title,
       'description': description,
-      'dueDate': dueDate,
+      'dueDate': dueDate?.toIso8601String(),
       'status': status,
+      'createdAt': createdAt?.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 }

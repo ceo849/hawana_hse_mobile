@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth/auth_service.dart';
 import 'auth/token_store.dart';
+import 'config/api_config.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() {
+  ApiConfig.logEnvironment();
+
   runApp(
     const ProviderScope(
       child: HawanaApp(),
@@ -37,13 +41,44 @@ class LoginGate extends StatefulWidget {
 }
 
 class _LoginGateState extends State<LoginGate> {
+  final AuthService _authService = AuthService();
+
+  bool _isLoading = true;
+  bool _isAuthenticated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootstrapAuth();
+  }
+
+  Future<void> _bootstrapAuth() async {
+    final isAuthenticated = await _authService.restoreSession();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isAuthenticated = isAuthenticated;
+      _isLoading = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (TokenStore.hasToken) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_isAuthenticated) {
       return DashboardScreen(
         onLogout: () {
+          _authService.logout();
           setState(() {
-            TokenStore.clear();
+            _isAuthenticated = false;
           });
         },
       );
@@ -63,7 +98,11 @@ class _LoginGateState extends State<LoginGate> {
               ),
             );
 
-            setState(() {});
+            if (!mounted) return;
+
+            setState(() {
+              _isAuthenticated = TokenStore.hasToken;
+            });
           },
           child: const Text('Open Login'),
         ),

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/token_store.dart';
+import '../features/action_plans/action_plans_screen.dart';
+import '../features/safety_reports/safety_reports_provider.dart';
 import '../features/safety_reports/safety_reports_screen.dart';
-import 'action_plans_screen.dart';
 import 'create_safety_report_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends ConsumerWidget {
   final VoidCallback onLogout;
 
   const DashboardScreen({
@@ -13,18 +14,33 @@ class DashboardScreen extends StatelessWidget {
     required this.onLogout,
   });
 
+  Future<void> _openCreateSafetyReport(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateSafetyReportScreen(),
+      ),
+    );
+
+    if (created == true) {
+      ref.invalidate(safetyReportsProvider);
+      ref.invalidate(safetyReportsCurrentPageProvider);
+      ref.invalidate(safetyReportsTotalPagesProvider);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hawana HSE Dashboard'),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
-              TokenStore.clear();
-              onLogout();
-            },
+            onPressed: onLogout,
           ),
         ],
       ),
@@ -52,12 +68,7 @@ class DashboardScreen extends StatelessWidget {
             title: 'Create Safety Report',
             subtitle: 'Create a new field safety report from mobile.',
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CreateSafetyReportScreen(),
-                ),
-              );
+              _openCreateSafetyReport(context, ref);
             },
           ),
           const SizedBox(height: 16),

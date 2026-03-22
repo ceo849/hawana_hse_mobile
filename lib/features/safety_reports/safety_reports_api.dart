@@ -12,7 +12,7 @@ class SafetyReportsApi {
     int limit = 10,
     String? status,
   }) async {
-    String url = '/safety-reports?page=$page&limit=$limit';
+    String url = '/safety-reports?page=$page&limit=$limit&sortBy=createdAt&sortOrder=desc';
 
     if (status != null && status.isNotEmpty) {
       url += '&status=$status';
@@ -25,9 +25,7 @@ class SafetyReportsApi {
 
     final List list = data is List ? data : (data?['data'] ?? []);
 
-    final reports = list
-        .map((e) => SafetyReport.fromJson(e))
-        .toList();
+    final reports = list.map((e) => SafetyReport.fromJson(e)).toList();
 
     return PaginatedSafetyReportsResult(
       reports: reports,

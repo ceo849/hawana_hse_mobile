@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../api/action_plans_api.dart';
-import '../api/api_client.dart';
-import '../config/api_config.dart';
-import '../services/action_plans_service.dart';
+import '../../api/api_client.dart';
+import '../../config/api_config.dart';
+import 'action_plans_api.dart';
+import 'action_plans_service.dart';
 
 class CreateActionPlanScreen extends StatefulWidget {
-  final String reportId;
-  final String reportTitle;
+  final String safetyReportId;
 
   const CreateActionPlanScreen({
     super.key,
-    required this.reportId,
-    required this.reportTitle,
+    required this.safetyReportId,
   });
 
   @override
-  State<CreateActionPlanScreen> createState() => _CreateActionPlanScreenState();
+  State<CreateActionPlanScreen> createState() =>
+      _CreateActionPlanScreenState();
 }
 
 class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
@@ -34,21 +33,14 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
 
     if (title.isEmpty) {
       setState(() {
-        _error = 'Action Plan Title is required';
+        _error = 'Title is required';
       });
       return;
     }
 
     if (description.isEmpty) {
       setState(() {
-        _error = 'Action Description is required';
-      });
-      return;
-    }
-
-    if (dueDate.isEmpty) {
-      setState(() {
-        _error = 'Due Date is required';
+        _error = 'Description is required';
       });
       return;
     }
@@ -59,22 +51,18 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
     });
 
     try {
-      final client = ApiClient(
-        baseUrl: ApiConfig.baseUrl,
-      );
-
+      final client = ApiClient(baseUrl: ApiConfig.baseUrl);
       final api = ActionPlansApi(client);
       final service = ActionPlansService(api);
 
       await service.createActionPlan(
-        safetyReportId: widget.reportId,
         title: title,
         description: description,
-        dueDate: dueDate,
+        safetyReportId: widget.safetyReportId,
+        dueDate: dueDate.isEmpty ? null : dueDate,
       );
 
       if (!mounted) return;
-
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -82,13 +70,13 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
       setState(() {
         _error = e.toString();
       });
+    } finally {
+      if (!mounted) return;
+
+      setState(() {
+        _loading = false;
+      });
     }
-
-    if (!mounted) return;
-
-    setState(() {
-      _loading = false;
-    });
   }
 
   @override
@@ -109,19 +97,12 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
         padding: const EdgeInsets.all(16),
         child: ListView(
           children: [
-            Text(
-              'Related Report: ${widget.reportTitle}',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
             TextField(
               controller: _titleController,
               decoration: const InputDecoration(
-                labelText: 'Action Plan Title',
+                labelText: 'Title',
                 border: OutlineInputBorder(),
+                hintText: 'Enter action plan title',
               ),
             ),
             const SizedBox(height: 16),
@@ -129,17 +110,18 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
               controller: _descriptionController,
               maxLines: 4,
               decoration: const InputDecoration(
-                labelText: 'Action Description',
+                labelText: 'Description',
                 border: OutlineInputBorder(),
+                hintText: 'Enter action plan description',
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _dueDateController,
               decoration: const InputDecoration(
-                labelText: 'Due Date',
-                hintText: 'YYYY-MM-DD',
+                labelText: 'Due Date (optional)',
                 border: OutlineInputBorder(),
+                hintText: 'YYYY-MM-DD',
               ),
             ),
             const SizedBox(height: 16),
@@ -153,10 +135,10 @@ class _CreateActionPlanScreenState extends State<CreateActionPlanScreen> {
               onPressed: _loading ? null : _submit,
               child: _loading
                   ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Submit'),
             ),
           ],
