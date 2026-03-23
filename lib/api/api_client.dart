@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +21,11 @@ class ApiClient {
       if (token != null && token.isNotEmpty)
         'Authorization': 'Bearer $token',
     };
+  }
+
+  String _generateRequestId() {
+    final random = Random();
+    return 'req_${DateTime.now().millisecondsSinceEpoch}_${random.nextInt(9999)}';
   }
 
   Future<dynamic> get(String path) async {
@@ -49,26 +55,32 @@ class ApiClient {
     bool allowRefreshRetry = true,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
+    final requestId = _generateRequestId();
 
-    _logRequest(method, uri, body: body);
+    try {
+      _logRequest(requestId, method, uri, body: body);
 
-    final response = await _performRequest(
-      method: method,
-      uri: uri,
-      body: body,
-    );
-
-    _logResponse(method, uri, response);
-
-    if (response.statusCode == 401 && allowRefreshRetry) {
-      return _handle401WithRefresh(
+      final response = await _performRequest(
         method: method,
-        path: path,
+        uri: uri,
         body: body,
       );
-    }
 
-    return _handleResponse(response);
+      _logResponse(requestId, method, uri, response);
+
+      if (response.statusCode == 401 && allowRefreshRetry) {
+        return _handle401WithRefresh(
+          method: method,
+          path: path,
+          body: body,
+        );
+      }
+
+      return _handleResponse(requestId, method, uri, response);
+    } catch (e) {
+      _logError(requestId, method, uri, e);
+      throw Exception('Network error — please try again');
+    }
   }
 
   Future<http.Response> _performRequest({
@@ -123,11 +135,6 @@ class ApiClient {
 
     final refreshUri = Uri.parse('$baseUrl/auth/refresh');
 
-    debugPrint('========== AUTH REFRESH REQUEST ==========');
-    debugPrint('URL: $refreshUri');
-    debugPrint('Has Refresh Token: true');
-    debugPrint('==========================================');
-
     final refreshResponse = await http.post(
       refreshUri,
       headers: {'Content-Type': 'application/json'},
@@ -135,11 +142,6 @@ class ApiClient {
         'refreshToken': refreshToken,
       }),
     );
-
-    debugPrint('========== AUTH REFRESH RESPONSE =========');
-    debugPrint('Status: ${refreshResponse.statusCode}');
-    debugPrint('Body: ${refreshResponse.body}');
-    debugPrint('==========================================');
 
     if (refreshResponse.statusCode != 200) {
       TokenStore.clear();
@@ -149,28 +151,14 @@ class ApiClient {
     final decoded =
         refreshResponse.body.isNotEmpty ? jsonDecode(refreshResponse.body) : null;
 
-    if (decoded is! Map<String, dynamic>) {
-      TokenStore.clear();
-      throw Exception('Invalid refresh response');
-    }
-
     final newAccessToken = decoded['access_token'];
     final newRefreshToken = decoded['refresh_token'];
 
-    if (newAccessToken is! String || newAccessToken.isEmpty) {
-      TokenStore.clear();
-      throw Exception('Invalid refresh response');
-    }
-
     TokenStore.setAccessToken(newAccessToken);
 
-    if (newRefreshToken is String && newRefreshToken.isNotEmpty) {
+    if (newRefreshToken != null) {
       TokenStore.setRefreshToken(newRefreshToken);
     }
-
-    debugPrint('========== AUTH REFRESH RETRY ============');
-    debugPrint('Retrying original request: $method $path');
-    debugPrint('==========================================');
 
     return _send(
       method: method,
@@ -180,7 +168,12 @@ class ApiClient {
     );
   }
 
-  dynamic _handleResponse(http.Response response) {
+  dynamic _handleResponse(
+    String requestId,
+    String method,
+    Uri uri,
+    http.Response response,
+  ) {
     dynamic body;
 
     try {
@@ -193,6 +186,18 @@ class ApiClient {
       return body;
     }
 
+    final error = {
+      "requestId": requestId,
+      "type": "API_ERROR",
+      "method": method,
+      "endpoint": uri.toString(),
+      "status": response.statusCode,
+      "body": response.body,
+      "timestamp": DateTime.now().toIso8601String(),
+    };
+
+    debugPrint('ERROR_LOG: ${jsonEncode(error)}');
+
     if (response.statusCode == 401) {
       TokenStore.clear();
       throw Exception('Unauthorized');
@@ -203,39 +208,63 @@ class ApiClient {
     }
 
     if (response.statusCode >= 500) {
-      throw Exception('Server error: ${response.body}');
+      throw Exception('Server error — please try again');
     }
 
-    throw Exception('API Error ${response.statusCode}: ${response.body}');
+    throw Exception('Request failed — please try again');
   }
 
   void _logRequest(
+    String requestId,
     String method,
     Uri uri, {
     Map<String, dynamic>? body,
   }) {
-    debugPrint('========== API REQUEST ==========');
-    debugPrint('Method: $method');
-    debugPrint('URL: $uri');
-    debugPrint(
-      'Has Access Token: ${TokenStore.accessToken != null && TokenStore.accessToken!.isNotEmpty}',
-    );
-    if (body != null) {
-      debugPrint('Body: ${jsonEncode(body)}');
-    }
-    debugPrint('================================');
+    final log = {
+      "requestId": requestId,
+      "type": "REQUEST",
+      "method": method,
+      "url": uri.toString(),
+      "body": body,
+      "timestamp": DateTime.now().toIso8601String(),
+    };
+
+    debugPrint(jsonEncode(log));
   }
 
   void _logResponse(
+    String requestId,
     String method,
     Uri uri,
     http.Response response,
   ) {
-    debugPrint('========== API RESPONSE =========');
-    debugPrint('Method: $method');
-    debugPrint('URL: $uri');
-    debugPrint('Status: ${response.statusCode}');
-    debugPrint('Body: ${response.body}');
-    debugPrint('================================');
+    final log = {
+      "requestId": requestId,
+      "type": "RESPONSE",
+      "method": method,
+      "url": uri.toString(),
+      "status": response.statusCode,
+      "timestamp": DateTime.now().toIso8601String(),
+    };
+
+    debugPrint(jsonEncode(log));
+  }
+
+  void _logError(
+    String requestId,
+    String method,
+    Uri uri,
+    Object error,
+  ) {
+    final log = {
+      "requestId": requestId,
+      "type": "NETWORK_ERROR",
+      "method": method,
+      "url": uri.toString(),
+      "error": error.toString(),
+      "timestamp": DateTime.now().toIso8601String(),
+    };
+
+    debugPrint(jsonEncode(log));
   }
 }

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,12 +12,54 @@ import 'screens/dashboard_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() {
-  ApiConfig.logEnvironment();
+  runZonedGuarded(
+    () {
+      WidgetsFlutterBinding.ensureInitialized();
 
-  runApp(
-    const ProviderScope(
-      child: HawanaApp(),
-    ),
+      FlutterError.onError = (FlutterErrorDetails details) {
+        FlutterError.presentError(details);
+
+        final log = {
+          'type': 'FLUTTER_ERROR',
+          'error': details.exceptionAsString(),
+          'library': details.library,
+          'context': details.context?.toDescription(),
+          'timestamp': DateTime.now().toIso8601String(),
+        };
+
+        debugPrint(jsonEncode(log));
+      };
+
+      PlatformDispatcher.instance.onError = (error, stack) {
+        final log = {
+          'type': 'PLATFORM_ERROR',
+          'error': error.toString(),
+          'stackTrace': stack.toString(),
+          'timestamp': DateTime.now().toIso8601String(),
+        };
+
+        debugPrint(jsonEncode(log));
+        return true;
+      };
+
+      ApiConfig.logEnvironment();
+
+      runApp(
+        const ProviderScope(
+          child: HawanaApp(),
+        ),
+      );
+    },
+    (error, stack) {
+      final log = {
+        'type': 'ZONE_ERROR',
+        'error': error.toString(),
+        'stackTrace': stack.toString(),
+        'timestamp': DateTime.now().toIso8601String(),
+      };
+
+      debugPrint(jsonEncode(log));
+    },
   );
 }
 

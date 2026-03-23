@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../../api/api_client.dart';
 import 'action_plan.dart';
 import 'action_plans_service.dart';
@@ -33,8 +31,6 @@ class ActionPlansApi {
     if (status != null && status.isNotEmpty) {
       path += '&status=$status';
     }
-
-    debugPrint('ACTION PLANS PATH: $path');
 
     final response = await client.get(path);
 
